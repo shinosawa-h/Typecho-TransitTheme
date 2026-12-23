@@ -4,72 +4,50 @@
  *
  * @package CatColor
  * @author natsumeai
- * @version 0.3.0
+ * @version 0.4.0
  */
 
 if (!defined('__TYPECHO_ROOT_DIR__')) exit;
 
 class CatColor_Plugin implements Typecho_Plugin_Interface
 {
+    const DEFAULT_COLOR = '#6b7280';
+
     /**
-     * Activate the plugin and handle any necessary database changes.
+     * 单次请求内的颜色缓存
+     *
+     * @var array|null
+     */
+    private static $colors = null;
+
+    /**
+     * Activate the plugin and ensure the color column exists.
      *
      * @throws Typecho_Plugin_Exception
      */
     public static function activate()
     {
-        // Get database connection and prefix
         $db = Typecho_Db::get();
         $adapter = $db->getAdapterName();
         $prefix = $db->getPrefix();
 
+        if (!preg_match('/^[A-Za-z0-9_]+$/', $prefix)) {
+            throw new Typecho_Plugin_Exception(_t('数据库表前缀包含不支持的字符'));
+        }
+
         try {
-            if ($adapter === 'Pdo_Mysql') {
-                $result = $db->fetchAll($db->query("SHOW COLUMNS from {$prefix}metas"));
-            } elseif ($adapter === 'Pdo_SQLite') {
-                // For SQLite, use PRAGMA to check for the column
-                $result = $db->fetchAll($db->query("PRAGMA table_info(`{$prefix}metas`)"));
+            if (!self::columnExists($db, $adapter, $prefix)) {
+                $db->query("ALTER TABLE `{$prefix}metas` ADD `category_color` VARCHAR(7) DEFAULT NULL");
             }
-        } catch (Typecho_Db_Exception $e) {
-            throw new Typecho_Plugin_Exception('读取数据表列失败' . $e->getCode());
-        }
-
-        if ($adapter === 'Pdo_Mysql') {
-            $result = $db->select('COUNT(*)')
-                ->from($prefix . 'metas')
-                ->where('column_name = category_color');
-        }
-        else
-        {
-            $result= array_filter($result, function ($column) {
-                return $column['name'] === 'category_color';
-            });
-        }
-
-        if (empty($result)) {
-            // Create the table for category colors if it doesn't exist
-            /* MySQL code, not tested
-            if ($adapter === 'Pdo_Mysql') {
-                // MySQL create table command
-                // $db->query('ALTER TABLE `' . $db->getPrefix() . 'metas` ADD `category_color` VARCHAR(7) DEFAULT NULL');
-             */
-            try {
-                if ($adapter === 'Pdo_Mysql') {
-                    $db->query("ALTER TABLE `{$prefix}metas` ADD `category_color` VARCHAR(7)");
-                } elseif ($adapter === 'Pdo_SQLite') {
-                    $db->query("ALTER TABLE `{$prefix}metas` ADD `category_color` VARCHAR(7)");
-                }
-            } catch (Typecho_Db_Exception $e) {
-                // Query error handling
-                throw new Typecho_Plugin_Exception(_t('Error while checking or adding `category_color` column: ') . $e->getMessage());
-            }
+        } catch (Throwable $e) {
+            throw new Typecho_Plugin_Exception(_t('检查或添加 `category_color` 列失败: ') . $e->getMessage());
         }
 
         return _t('分类颜色标注插件启用成功');
     }
 
     /**
-     * Deactivate the plugin.
+     * Deactivate the plugin without deleting color data.
      */
     public static function deactivate()
     {
@@ -81,72 +59,103 @@ class CatColor_Plugin implements Typecho_Plugin_Interface
      */
     public static function config(Typecho_Widget_Helper_Form $form)
     {
-        // We can change the plugin's description here.
-        $description = new Typecho_Widget_Helper_Form_Element_Text(
-            'description', null, null, _t('描述'),
-            _t('本插件的描述（可选）'));
-        $form->addInput($description);
-
-        // Color category processing here:
         $db = Typecho_Db::get();
-        $cats = $db->fetchAll($db->select()->from('table.metas')
-            ->where('type = ?', 'category'));
-        $default_color = '#69E';
-        $errors = []; // Holds error messages
 
-        // Create a text field for each category
+        try {
+            $cats = $db->fetchAll($db->select()->from('table.metas')
+                ->where('type = ?', 'category')
+                ->order('table.metas.order', Typecho_Db::SORT_ASC));
+        } catch (Throwable $e) {
+            Typecho_Widget::widget('Widget_Notice')->set(_t('读取分类失败，暂时无法配置颜色'), 'error');
+            return;
+        }
+
         foreach ($cats as $cat) {
-            error_log('Field ' . $cat['mid'] . 'deft to' . $cat['category_color']);
+            $mid = (int)$cat['mid'];
+            $current = self::normalizeColor($cat['category_color'] ?? null);
+
             $colorField = new Typecho_Widget_Helper_Form_Element_Text(
-                'category_color' . $cat['mid'], null, // Variable name
-                $cat['category_color'] ?? $default_color, // Default value
-                _t('分类：' . $cat['name']), // Title
-                _t('请输入十六进制颜色代码') // Description
+                'category_color' . $mid,
+                null,
+                $current !== null ? $current : self::DEFAULT_COLOR,
+                _t('分类：') . $cat['name'],
+                _t('请输入十六进制颜色代码，例如 #69e 或 #6699ee')
             );
             $form->addInput($colorField);
         }
     }
 
-    public static function configHandle(array$config)
+    /**
+     * Validate and persist category colors.
+     *
+     * @param array $config
+     */
+    public static function configHandle(array $config)
     {
         $db = Typecho_Db::get();
-        $enteredColors = [];
-        $default_color = '#69E';
+        $notice = Typecho_Widget::widget('Widget_Notice');
         $errors = [];
 
+        try {
+            $rows = $db->fetchAll($db->select('mid')->from('table.metas')
+                ->where('type = ?', 'category'));
+        } catch (Throwable $e) {
+            $notice->set(_t('读取分类失败，颜色未更新'), 'error');
+            return;
+        }
+
+        $validMids = [];
+        foreach ($rows as $row) {
+            $validMids[(int)$row['mid']] = true;
+        }
+
+        $clean = [];
+        $enteredColors = [];
+
         foreach ($config as $name => $value) {
-            if (strpos($name, 'category_color') === 0) {
-                // Strip out color config
-                $mid = str_replace('category_color', '', $name);
-
-                // Color code validity check
-                if (self::isValidColor($value)) {
-                    $enteredColors[$mid] = $value;
-                } else {
-                    $enteredColors[$mid] = $default_color;
-                    $errors[] = $mid . '号分类颜色代码错误';
-                    $config[$name] = $default_color;
-                }
+            if (!preg_match('/^category_color(\d+)$/', (string)$name, $matches)) {
+                continue;
             }
+
+            $mid = (int)$matches[1];
+            if (!isset($validMids[$mid])) {
+                continue;
+            }
+
+            $color = self::normalizeColor($value);
+            if ($color === null) {
+                $color = self::DEFAULT_COLOR;
+                $errors[] = sprintf(_t('分类 #%d 的颜色无效，已使用默认颜色'), $mid);
+            }
+
+            $enteredColors[$mid] = $color;
+            $clean[$name] = $color;
         }
 
-        // Store configuration to metas table
         foreach ($enteredColors as $mid => $color) {
-            $db->query($db->update('table.metas')
-                ->rows(array('category_color' => $color))
-                ->where('mid = ?', $mid));
-        }
-
-        // Store configuration to options table
-        Helper::configPlugin('CatColor', $config);
-
-        if (!empty($errors)) {
-            foreach ($errors as $error) {
-                Typecho_Widget::widget('Widget_Notice')->set($error, 'error');
+            try {
+                $db->query($db->update('table.metas')
+                    ->rows(['category_color' => $color])
+                    ->where('mid = ?', $mid)
+                    ->where('type = ?', 'category'));
+            } catch (Throwable $e) {
+                $errors[] = sprintf(_t('分类 #%d 的颜色保存失败'), $mid);
             }
         }
 
-        Typecho_Widget::widget('Widget_Notice')->set(_t('插件配置更新成功', 'success'));
+        try {
+            Helper::configPlugin('CatColor', $clean);
+        } catch (Throwable $e) {
+            $errors[] = _t('插件配置保存失败');
+        }
+
+        foreach ($errors as $error) {
+            $notice->set($error, 'error');
+        }
+
+        if (empty($errors)) {
+            $notice->set(_t('分类颜色配置更新成功'), 'success');
+        }
     }
 
     /**
@@ -156,9 +165,122 @@ class CatColor_Plugin implements Typecho_Plugin_Interface
     {
     }
 
-    private static function isValidColor($color)
+    /**
+     * Get one category color without throwing.
+     *
+     * @param int|string $mid
+     * @return string|null normalized #rrggbb or null
+     */
+    public static function getCategoryColor($mid): ?string
     {
-        // A valid HEX color code is 3 or 6 digits, optionally starting with #
-        return preg_match('/^#?([a-fA-F0-9]{3}|[a-fA-F0-9]{6})$/', $color);
+        $mid = (int)$mid;
+        if ($mid <= 0) {
+            return null;
+        }
+
+        $colors = self::getCategoryColors();
+        return isset($colors[$mid]) ? $colors[$mid] : null;
+    }
+
+    /**
+     * Get all valid category colors without throwing.
+     *
+     * @return array<int, string> mid => #rrggbb
+     */
+    public static function getCategoryColors(): array
+    {
+        if (self::$colors !== null) {
+            return self::$colors;
+        }
+
+        $colors = [];
+
+        try {
+            $db = Typecho_Db::get();
+            $rows = $db->fetchAll($db->select('mid', 'category_color')
+                ->from('table.metas')
+                ->where('type = ?', 'category'));
+
+            foreach ($rows as $row) {
+                $color = self::normalizeColor($row['category_color'] ?? null);
+                if ($color !== null) {
+                    $colors[(int)$row['mid']] = $color;
+                }
+            }
+        } catch (Throwable $e) {
+            $colors = [];
+        }
+
+        self::$colors = $colors;
+        return self::$colors;
+    }
+
+    /**
+     * Check whether a color is a 3 or 6 digit hex color.
+     *
+     * @param mixed $color
+     */
+    public static function isValidColor($color): bool
+    {
+        return self::normalizeColor($color) !== null;
+    }
+
+    /**
+     * Normalize a hex color to lowercase #rrggbb.
+     *
+     * @param mixed $color
+     * @return string|null
+     */
+    private static function normalizeColor($color): ?string
+    {
+        if (!is_string($color)) {
+            return null;
+        }
+
+        $color = trim($color);
+        if ($color === '') {
+            return null;
+        }
+
+        if ($color[0] === '#') {
+            $color = substr($color, 1);
+        }
+
+        if (preg_match('/^[0-9a-fA-F]{3}$/', $color)) {
+            $color = $color[0] . $color[0]
+                . $color[1] . $color[1]
+                . $color[2] . $color[2];
+        } elseif (!preg_match('/^[0-9a-fA-F]{6}$/', $color)) {
+            return null;
+        }
+
+        return '#' . strtolower($color);
+    }
+
+    /**
+     * Check whether the metas table has a category_color column.
+     *
+     * @throws Typecho_Plugin_Exception
+     */
+    private static function columnExists($db, string $adapter, string $prefix): bool
+    {
+        if (stripos($adapter, 'sqlite') !== false) {
+            $columns = $db->fetchAll($db->query("PRAGMA table_info(`{$prefix}metas`)"));
+            foreach ($columns as $column) {
+                if (isset($column['name']) && strtolower((string)$column['name']) === 'category_color') {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        if (stripos($adapter, 'mysql') !== false) {
+            $columns = $db->fetchAll($db->query(
+                "SHOW COLUMNS FROM `{$prefix}metas` LIKE 'category_color'"
+            ));
+            return !empty($columns);
+        }
+
+        throw new Typecho_Plugin_Exception(_t('不支持的数据库适配器'));
     }
 }

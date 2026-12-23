@@ -4,53 +4,52 @@
  *
  * @package Typecho Transit Theme
  * @author Natsusora
- * @version 0.2
+ * @version 0.3
  * @link https://github.com/Natsusora-no-Perseus/Typecho-TransitTheme
  */
 
 if (!defined('__TYPECHO_ROOT_DIR__')) exit;
 $this->need('header.php');
-$this->need('ekifuncs.php');
 ?>
 
-
-<div class="col-9" id="main" role="main">
-    <?php while ($this->next()): ?>
-        <article class="entry" itemscope itemtype="http://schema.org/BlogPosting">
-            <div class="entry-left">
-                <h2 class="entry-title" itemprop="name headline">
-                    <a itemprop="url"
-                       href="<?php $this->permalink() ?>"><?php $this->title() ?></a>
-                </h2>
-                <ul class="entry-meta">
-                    <li itemprop="author" itemscope itemtype="http://schema.org/Person">
-                        <a itemprop="name" href="<?php $this->author->permalink(); ?>" rel="author">作: <?php $this->author(); ?>&#8594;</a></li>
-                    <li>
-                        <time datetime="<?php $this->date('c'); ?>" itemprop="datePublished"><?php $this->date(); ?></time>
-                    </li>
-                    <li itemprop="interactionCount">
-                        <a itemprop="discussionUrl"
-                           href="<?php $this->permalink() ?>#comments"><?php $this->commentsNum(); ?> &#x1F5E8;</a>
-                    </li>
-                </ul>
-                <div class="entry-content" itemprop="articleBody">
-                    <?php
-                        $content = $this->content;
-                        // $content = $this->content('- 阅读剩余部分 -');
-                        // echo getHeadingsOrExcerpt($content, 50);
-                        echo strip_tags($content);
-                    ?>
+<main id="main" class="main-content">
+    <?php if ($this->have()): ?>
+        <?php while ($this->next()): ?>
+            <article class="entry">
+                <header class="entry-header">
+                    <h2 class="entry-title">
+                        <a href="<?php $this->permalink(); ?>"><?php $this->title(); ?></a>
+                    </h2>
+                    <ul class="entry-meta">
+                        <li>
+                            <span class="meta-label"><?php _e('作者'); ?></span>
+                            <a href="<?php $this->author->permalink(); ?>" rel="author"><?php $this->author(); ?></a>
+                        </li>
+                        <li>
+                            <time datetime="<?php $this->date('c'); ?>"><?php $this->date(); ?></time>
+                        </li>
+                        <li>
+                            <a href="<?php $this->permalink(); ?>#comments">
+                                <?php $this->commentsNum(_t('暂无评论'), _t('1 条评论'), _t('%d 条评论')); ?>
+                            </a>
+                        </li>
+                    </ul>
+                </header>
+                <div class="entry-content">
+                    <?php $this->excerpt(160, '…'); ?>
                 </div>
-            </div>
-                <ul class="entry-category">
-                    <?php drawColoredCategory($this->categories); ?>
-                </ul>
+                <?php if ($this->categories): ?>
+                    <?php transit_render_category_tags($this->categories); ?>
+                <?php endif; ?>
+            </article>
+        <?php endwhile; ?>
+
+        <?php $this->pageNav('&laquo; 前一页', '后一页 &raquo;'); ?>
+    <?php else: ?>
+        <article class="entry empty-state">
+            <h1 class="entry-title"><?php _e('还没有文章'); ?></h1>
         </article>
-    <?php endwhile; ?>
+    <?php endif; ?>
+</main>
 
-    <?php $this->pageNav('&laquo; 前一页', '后一页 &raquo;'); ?>
-</div><!-- end #main-->
-
-<?php // $this->need('sidebar.php'); ?>
 <?php $this->need('footer.php'); ?>
-

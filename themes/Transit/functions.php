@@ -1,7 +1,4 @@
 <?php
-/* Helper functions in Eki theme
- * 
- */
 if (!defined('__TYPECHO_ROOT_DIR__')) exit;
 
 function themeConfig($form)
@@ -32,16 +29,58 @@ function themeConfig($form)
     $form->addInput($sidebarBlock->multiMode());
 }
 
-/*
-function themeFields($layout)
+function transit_escape($value)
 {
-    $logoUrl = new \Typecho\Widget\Helper\Form\Element\Text(
-        'logoUrl',
-        null,
-        null,
-        _t('站点LOGO地址'),
-        _t('在这里填入一个图片URL地址, 以在网站标题前加上一个LOGO')
-    );
-    $layout->addItem($logoUrl);
+    return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
 }
-*/
+
+function transit_get_category_color($mid)
+{
+    $defaultColor = '#6b7280';
+
+    if (!class_exists('\Typecho\Plugin') || !\Typecho\Plugin::exists('CatColor')) {
+        return $defaultColor;
+    }
+
+    if (!class_exists('CatColor_Plugin') || !is_callable(['CatColor_Plugin', 'getCategoryColor'])) {
+        return $defaultColor;
+    }
+
+    try {
+        $color = CatColor_Plugin::getCategoryColor((int)$mid);
+    } catch (Throwable $e) {
+        return $defaultColor;
+    }
+
+    if (is_string($color) && preg_match('/^#[0-9a-fA-F]{6}$/', $color)) {
+        return strtolower($color);
+    }
+
+    return $defaultColor;
+}
+
+function transit_render_category_tags($categories, $class = 'category-tags')
+{
+    if (empty($categories) || !is_array($categories)) {
+        return;
+    }
+
+    echo '<ul class="' . transit_escape($class) . '">';
+
+    foreach ($categories as $category) {
+        if (!is_array($category)) {
+            continue;
+        }
+
+        $mid = isset($category['mid']) ? (int)$category['mid'] : 0;
+        $color = transit_get_category_color($mid);
+        $name = isset($category['name']) ? $category['name'] : '';
+        $link = isset($category['permalink']) ? $category['permalink'] : '#';
+
+        echo '<li class="category-tag" style="border-left-color:' . $color . '">'
+            . '<a href="' . transit_escape($link) . '">' . transit_escape($name) . '</a>'
+            . '</li>';
+    }
+
+    echo '</ul>';
+}
