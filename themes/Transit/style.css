@@ -10,6 +10,21 @@
     font-display: swap;
 }
 
+@font-face {
+    font-family: 'Transit CJK Punctuation';
+    src: local('Noto Sans SC'),
+         local('Noto Sans CJK SC'),
+         local('Source Han Sans SC'),
+         local('PingFang SC'),
+         local('Hiragino Sans GB'),
+         local('Microsoft YaHei'),
+         local('WenQuanYi Micro Hei');
+    unicode-range: U+2014, U+2018-201D, U+2026, U+2027, U+2E3A, U+3001-303F, U+FF01-FF60;
+    font-weight: 200 900;
+    font-style: normal;
+    font-display: swap;
+}
+
 /* Visual tokens: keep in sync with docs/specs/06-visual-foundation.md */
 :root {
     color-scheme: light;
@@ -553,7 +568,16 @@ table {
     margin-top: 0;
 }
 
-.post-content,
+.post-content {
+    width: 100%;
+    width: round(down, 100%, 1em);
+    font-family: 'Transit CJK Punctuation', var(--font-sans);
+    line-break: strict;
+    overflow-wrap: break-word;
+    text-spacing-trim: space-all;
+    text-autospace: no-autospace;
+}
+
 .comment-content {
     overflow-wrap: anywhere;
 }

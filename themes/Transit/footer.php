@@ -8,6 +8,9 @@
     </div>
 </footer>
 
+<?php if ($this->is('post') || $this->is('page')): ?>
+<script src="<?php $this->options->themeUrl('js/mige.js'); ?>" defer></script>
+<?php endif; ?>
 <?php $this->footer(); ?>
 </body>
 </html>
