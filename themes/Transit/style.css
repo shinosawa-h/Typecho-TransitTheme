@@ -747,6 +747,94 @@ html:not(.js) .mige-group {
     text-decoration: underline;
 }
 
+/* Home article index */
+.home-index {
+    --home-side: 16rem;
+    --home-gap: var(--space-8);
+    --home-main: 36em;
+    --home-width: calc(var(--home-side) + var(--home-gap) + var(--home-main));
+    width: 100%;
+    width: min(round(down, 100%, 1em), var(--home-width));
+    max-width: var(--home-width);
+    margin-right: auto;
+    margin-left: auto;
+}
+
+.index-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
+    padding-bottom: var(--space-4);
+}
+
+.index-title {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: var(--weight-strong);
+    line-height: 1.4;
+    letter-spacing: 0.08em;
+}
+
+.index-count {
+    margin: 0;
+    color: var(--color-ink-muted);
+    font-size: 0.875rem;
+    font-weight: var(--weight-ui);
+    line-height: 1.4;
+}
+
+.home-entry {
+    padding: var(--space-6) 0;
+    margin: 0;
+    border-top: 1px solid var(--color-rule);
+    border-bottom: 0;
+}
+
+.home-entry .entry-side,
+.home-entry .entry-main {
+    min-width: 0;
+}
+
+.home-entry .entry-title {
+    margin: 0;
+    font-size: 1.5rem;
+    line-height: 1.35;
+}
+
+.home-entry .entry-side {
+    margin-bottom: var(--space-4);
+}
+
+.home-entry .entry-number {
+    margin: 0 0 var(--space-3);
+    color: var(--color-accent);
+    font-size: 0.8125rem;
+    font-weight: var(--weight-strong);
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+}
+
+.home-entry .entry-facts {
+    margin: 0;
+    line-height: 1.5;
+}
+
+.home-entry .entry-content {
+    margin-top: var(--space-4);
+}
+
+.home-entry .category-tags {
+    margin-top: var(--space-3);
+}
+
+.home-index .page-navigator {
+    justify-content: flex-start;
+    margin: 0;
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--color-rule);
+}
+
 /* Single post and page */
 .post-header {
     margin-bottom: var(--space-6);
@@ -807,33 +895,39 @@ html:not(.js) .mige-group {
     min-width: 0;
 }
 
-.post-facts {
+.post-facts,
+.entry-facts {
     display: grid;
     gap: var(--space-3);
     margin: 0 0 var(--space-6);
 }
 
-.post-facts div {
+.post-facts div,
+.entry-facts div {
     min-width: 0;
 }
 
-.post-facts dt {
+.post-facts dt,
+.entry-facts dt {
     color: var(--color-ink-muted);
     font-size: 0.8125rem;
     font-weight: var(--weight-ui);
 }
 
-.post-facts dd {
+.post-facts dd,
+.entry-facts dd {
     margin: var(--space-1) 0 0;
     font-size: 0.875rem;
     overflow-wrap: anywhere;
 }
 
-.post-facts a {
+.post-facts a,
+.entry-facts a {
     color: var(--color-ink);
 }
 
-.post-facts a:hover {
+.post-facts a:hover,
+.entry-facts a:hover {
     color: var(--color-accent);
 }
 
@@ -1300,7 +1394,8 @@ html:not(.js) .mige-group {
 
 /* Responsive */
 @media (max-width: 939px) {
-    .post-facts {
+    .post-facts,
+    .entry-facts {
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: var(--space-4);
     }
@@ -1322,11 +1417,13 @@ html:not(.js) .mige-group {
 }
 
 @media (max-width: 349px) {
-    .post-facts {
+    .post-facts,
+    .entry-facts {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .post-facts div:first-child {
+    .post-facts div:first-child,
+    .entry-facts div:first-child {
         grid-column: 1 / -1;
     }
 }
@@ -1359,6 +1456,45 @@ html:not(.js) .mige-group {
 }
 
 @media (min-width: 940px) {
+    .index-header,
+    .home-entry {
+        display: grid;
+        grid-template-columns: var(--home-side) minmax(0, var(--home-main));
+        column-gap: var(--home-gap);
+        align-items: start;
+    }
+
+    .index-header {
+        align-items: baseline;
+    }
+
+    .index-title {
+        grid-column: 1;
+        grid-row: 1;
+    }
+
+    .index-count {
+        grid-column: 2;
+        grid-row: 1;
+    }
+
+    .home-entry {
+        padding: var(--space-8) 0;
+    }
+
+    .home-entry .entry-side {
+        grid-column: 1;
+        margin-bottom: 0;
+    }
+
+    .home-entry .entry-main {
+        grid-column: 2;
+    }
+
+    .home-index .page-navigator {
+        padding-left: calc(var(--home-side) + var(--home-gap));
+    }
+
     .post-detail {
         display: grid;
         grid-template-columns: var(--post-rail-width) minmax(0, var(--post-measure));

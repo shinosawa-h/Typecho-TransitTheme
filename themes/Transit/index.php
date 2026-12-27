@@ -12,35 +12,52 @@ if (!defined('__TYPECHO_ROOT_DIR__')) exit;
 $this->need('header.php');
 ?>
 
-<main id="main" class="main-content">
+<main id="main" class="main-content home-index">
     <?php if ($this->have()): ?>
+        <header class="index-header">
+            <h1 class="index-title"><?php _e('最新文章'); ?></h1>
+            <p class="index-count"><?php echo sprintf(_t('共 %d 篇'), $this->getTotal()); ?></p>
+        </header>
+        <?php $entryIndex = ($this->getCurrentPage() - 1) * (int) $this->options->pageSize; ?>
         <?php while ($this->next()): ?>
-            <article class="entry">
-                <header class="entry-header">
+            <?php $entryIndex++; ?>
+            <article class="entry home-entry">
+                <div class="entry-side">
+                    <p class="entry-number" aria-hidden="true"><?php echo sprintf('%02d', $entryIndex); ?></p>
+                    <dl class="entry-facts">
+                        <div>
+                            <dt><?php _e('作者'); ?></dt>
+                            <dd>
+                                <a href="<?php $this->author->permalink(); ?>" rel="author"><?php $this->author(); ?></a>
+                            </dd>
+                        </div>
+                        <div>
+                            <dt><?php _e('日期'); ?></dt>
+                            <dd>
+                                <time datetime="<?php $this->date('c'); ?>"><?php $this->date(); ?></time>
+                            </dd>
+                        </div>
+                        <div>
+                            <dt><?php _e('评论'); ?></dt>
+                            <dd>
+                                <a href="<?php $this->permalink(); ?>#comments">
+                                    <?php $this->commentsNum(_t('暂无评论'), _t('1 条评论'), _t('%d 条评论')); ?>
+                                </a>
+                            </dd>
+                        </div>
+                    </dl>
+                </div>
+                <div class="entry-main">
                     <h2 class="entry-title">
                         <a href="<?php $this->permalink(); ?>"><?php $this->title(); ?></a>
                     </h2>
-                    <ul class="entry-meta">
-                        <li>
-                            <span class="meta-label"><?php _e('作者'); ?></span>
-                            <a href="<?php $this->author->permalink(); ?>" rel="author"><?php $this->author(); ?></a>
-                        </li>
-                        <li>
-                            <time datetime="<?php $this->date('c'); ?>"><?php $this->date(); ?></time>
-                        </li>
-                        <li>
-                            <a href="<?php $this->permalink(); ?>#comments">
-                                <?php $this->commentsNum(_t('暂无评论'), _t('1 条评论'), _t('%d 条评论')); ?>
-                            </a>
-                        </li>
-                    </ul>
-                </header>
-                <div class="entry-content">
-                    <?php $this->excerpt(160, '…'); ?>
+                    <div class="entry-content">
+                        <?php $this->excerpt(160, '…'); ?>
+                    </div>
+                    <?php if ($this->categories): ?>
+                        <?php transit_render_category_tags($this->categories); ?>
+                    <?php endif; ?>
                 </div>
-                <?php if ($this->categories): ?>
-                    <?php transit_render_category_tags($this->categories); ?>
-                <?php endif; ?>
             </article>
         <?php endwhile; ?>
 
