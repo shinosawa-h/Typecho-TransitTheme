@@ -84,3 +84,83 @@ function transit_render_category_tags($categories, $class = 'category-tags')
 
     echo '</ul>';
 }
+
+/**
+ * Add stable anchors to every article heading (h1-h6) and build a flat TOC.
+ *
+ * The article body itself is never rewritten; only heading elements receive
+ * an id when they do not already have one. Existing ids are kept so permalinks
+ * authored in content continue to work.
+ *
+ * @param string $content Rendered article HTML.
+ * @return array{content:string,toc:string}
+ */
+function transit_prepare_content_with_toc($content)
+{
+    $headings = [];
+    $usedIds = [];
+
+    if (preg_match_all('/\sid\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)/i', $content, $idMatches)) {
+        foreach ($idMatches[1] as $rawId) {
+            $id = trim($rawId, "\"'");
+            if ($id !== '') {
+                $usedIds[$id] = true;
+            }
+        }
+    }
+
+    $counter = 0;
+    $content = preg_replace_callback(
+        '/<h([1-6])(\s[^>]*)?>(.*?)<\/h\1>/is',
+        function ($matches) use (&$headings, &$usedIds, &$counter) {
+            $level = (int) $matches[1];
+            $attributes = isset($matches[2]) ? $matches[2] : '';
+            $inner = isset($matches[3]) ? $matches[3] : '';
+            $id = '';
+
+            if (preg_match('/\sid\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)/i', $attributes, $idMatch)) {
+                $id = trim($idMatch[1], "\"'");
+            }
+
+            if ($id === '') {
+                do {
+                    $counter++;
+                    $id = 'post-section-' . $counter;
+                } while (isset($usedIds[$id]));
+                $usedIds[$id] = true;
+                $attributes .= ' id="' . $id . '"';
+            }
+
+            $label = html_entity_decode(strip_tags($inner), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            $label = trim(preg_replace('/\s+/u', ' ', $label));
+            $headings[] = [
+                'level' => $level,
+                'id' => $id,
+                'label' => $label,
+            ];
+
+            return '<h' . $level . $attributes . '>' . $inner . '</h' . $level . '>';
+        },
+        $content
+    );
+
+    $toc = '';
+    if ($headings) {
+        $toc = '<ol class="post-toc-list">';
+        foreach ($headings as $heading) {
+            if ($heading['label'] === '') {
+                continue;
+            }
+            $toc .= '<li class="post-toc-level-' . $heading['level'] . '">'
+                . '<a href="#' . htmlspecialchars($heading['id'], ENT_QUOTES, 'UTF-8') . '">'
+                . htmlspecialchars($heading['label'], ENT_QUOTES, 'UTF-8')
+                . '</a></li>';
+        }
+        $toc .= '</ol>';
+    }
+
+    return [
+        'content' => $content,
+        'toc' => $toc,
+    ];
+}
