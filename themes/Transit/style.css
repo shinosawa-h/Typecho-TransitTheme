@@ -806,13 +806,8 @@ html:not(.js) .mige-group {
     margin-bottom: var(--space-4);
 }
 
-.home-entry .entry-number {
-    margin: 0 0 var(--space-3);
-    color: var(--color-accent);
-    font-size: 0.8125rem;
-    font-weight: var(--weight-strong);
-    line-height: 1.4;
-    font-variant-numeric: tabular-nums;
+.home-entry .entry-title-mark {
+    display: none;
 }
 
 .home-entry .entry-facts {
@@ -1398,6 +1393,13 @@ html:not(.js) .mige-group {
     .entry-facts {
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: var(--space-4);
+    }
+
+    .home-entry .entry-title-mark {
+        display: inline-block;
+        margin-left: 0.3em;
+        color: var(--color-accent);
+        font-weight: var(--weight-emphasis);
     }
 
     .post-toc-body {

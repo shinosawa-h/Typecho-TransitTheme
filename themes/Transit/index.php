@@ -18,12 +18,10 @@ $this->need('header.php');
             <h1 class="index-title"><?php _e('最新文章'); ?></h1>
             <p class="index-count"><?php echo sprintf(_t('共 %d 篇'), $this->getTotal()); ?></p>
         </header>
-        <?php $entryIndex = ($this->getCurrentPage() - 1) * (int) $this->options->pageSize; ?>
         <?php while ($this->next()): ?>
-            <?php $entryIndex++; ?>
             <article class="entry home-entry">
                 <div class="entry-side">
-                    <p class="entry-number" aria-hidden="true"><?php echo sprintf('%02d', $entryIndex); ?></p>
+                    <?php $wordCount = transit_get_word_count($this); ?>
                     <dl class="entry-facts">
                         <div>
                             <dt><?php _e('作者'); ?></dt>
@@ -37,6 +35,12 @@ $this->need('header.php');
                                 <time datetime="<?php $this->date('c'); ?>"><?php $this->date(); ?></time>
                             </dd>
                         </div>
+                        <?php if ($wordCount !== null): ?>
+                            <div>
+                                <dt><?php _e('字数'); ?></dt>
+                                <dd><?php echo number_format($wordCount); ?> <?php _e('字'); ?></dd>
+                            </div>
+                        <?php endif; ?>
                         <div>
                             <dt><?php _e('评论'); ?></dt>
                             <dd>
@@ -49,7 +53,7 @@ $this->need('header.php');
                 </div>
                 <div class="entry-main">
                     <h2 class="entry-title">
-                        <a href="<?php $this->permalink(); ?>"><?php $this->title(); ?></a>
+                        <a href="<?php $this->permalink(); ?>"><?php $this->title(); ?><span class="entry-title-mark" aria-hidden="true">→</span></a>
                     </h2>
                     <div class="entry-content">
                         <?php $this->excerpt(160, '…'); ?>

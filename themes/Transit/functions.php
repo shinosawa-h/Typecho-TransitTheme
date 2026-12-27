@@ -86,6 +86,32 @@ function transit_render_category_tags($categories, $class = 'category-tags')
 }
 
 /**
+ * Read the current article's word_count field when the WordCount plugin is active.
+ *
+ * @param object $content Typecho content item.
+ * @return int|null
+ */
+function transit_get_word_count($content)
+{
+    if (!is_object($content) || !class_exists('\Typecho\Plugin') || !\Typecho\Plugin::exists('WordCount')) {
+        return null;
+    }
+
+    try {
+        $fields = $content->fields;
+    } catch (Throwable $e) {
+        return null;
+    }
+
+    if (!is_object($fields) || !isset($fields->word_count) || !is_numeric($fields->word_count)) {
+        return null;
+    }
+
+    $count = (int) $fields->word_count;
+    return $count >= 0 ? $count : null;
+}
+
+/**
  * Add stable anchors to every article heading (h1-h6) and build a flat TOC.
  *
  * The article body itself is never rewritten; only heading elements receive
