@@ -1087,6 +1087,70 @@ html:not(.js) .mige-group {
     background: var(--color-paper-shade);
 }
 
+.post-content pre code .token.comment,
+.post-content pre code .token.prolog,
+.post-content pre code .token.doctype,
+.post-content pre code .token.cdata {
+    color: var(--color-ink-muted);
+    font-style: italic;
+}
+
+.post-content pre code .token.punctuation,
+.post-content pre code .token.operator,
+.post-content pre code .token.namespace {
+    color: var(--color-ink-muted);
+}
+
+.post-content pre code .token.keyword,
+.post-content pre code .token.atrule,
+.post-content pre code .token.selector,
+.post-content pre code .token.tag,
+.post-content pre code .token.attr-name {
+    color: var(--color-accent-purple);
+}
+
+.post-content pre code .token.string,
+.post-content pre code .token.char,
+.post-content pre code .token.attr-value,
+.post-content pre code .token.regex,
+.post-content pre code .token.property,
+.post-content pre code .token.inserted {
+    color: var(--color-accent-green);
+}
+
+.post-content pre code .token.number,
+.post-content pre code .token.boolean,
+.post-content pre code .token.constant,
+.post-content pre code .token.symbol,
+.post-content pre code .token.literal {
+    color: var(--color-accent-orange);
+}
+
+.post-content pre code .token.function,
+.post-content pre code .token.class-name,
+.post-content pre code .token.builtin,
+.post-content pre code .token.title,
+.post-content pre code .token.important {
+    color: var(--color-accent-hover);
+}
+
+.post-content pre code .token.important {
+    font-weight: var(--weight-emphasis);
+}
+
+.post-content pre code .token.deleted {
+    color: var(--color-ink-muted);
+    text-decoration: line-through;
+}
+
+.post-content pre code .token.bold {
+    font-weight: var(--weight-strong);
+}
+
+.post-content pre code .token.italic {
+    font-style: italic;
+}
+
 .post-content table {
     display: block;
     max-width: 100%;

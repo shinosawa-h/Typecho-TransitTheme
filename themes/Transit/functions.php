@@ -12,6 +12,16 @@ function themeConfig($form)
     );
 
     $form->addInput($logoUrl);
+
+    $prismBundleUrl = new \Typecho\Widget\Helper\Form\Element\Text(
+        'prismBundleUrl',
+        null,
+        null,
+        _t('Prism Bundle URL'),
+        _t('留空使用内置 Prism 1.29.0 的 bash/shell、c、cpp、rust、python、json 组件。自定义时，用 https://prismjs.com/download.html 生成包含 Prism core 与所需语言的 JS bundle，上传后填写完整 URL；填写后会替代内置脚本，不再做 SRI 校验。此设置只对启用了文章“代码高亮”的文章生效。')
+    );
+
+    $form->addInput($prismBundleUrl);
 }
 
 function themeFields($layout)
@@ -28,17 +38,33 @@ function themeFields($layout)
     );
 
     $layout->addItem($isLatex);
+
+    $isCodeHighlight = new \Typecho\Widget\Helper\Form\Element\Radio(
+        'isCodeHighlight',
+        [
+            1 => _t('启用'),
+            0 => _t('关闭'),
+        ],
+        0,
+        _t('代码高亮'),
+        _t('仅对文章生效。使用 Prism 高亮正文中已标记语言的代码块；默认关闭，按需启用。')
+    );
+
+    $layout->addItem($isCodeHighlight);
 }
 
 /**
- * Keep the post-only LaTeX switch out of the page editor.
+ * Keep the post-only feature switches out of the page editor.
  *
  * Page editing calls themeFields() and then themePageFields().
  */
 function themePageFields($layout)
 {
     foreach ($layout->getItems() as $item) {
-        if ($item instanceof \Typecho\Widget\Helper\Form\Element && $item->name === 'isLatex') {
+        if (
+            $item instanceof \Typecho\Widget\Helper\Form\Element
+            && in_array($item->name, ['isLatex', 'isCodeHighlight'], true)
+        ) {
             $layout->removeItem($item);
         }
     }
@@ -47,6 +73,33 @@ function themePageFields($layout)
 function transit_escape($value)
 {
     return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
+}
+
+function transit_get_prism_bundle_url($options)
+{
+    if (!is_object($options) || !isset($options->prismBundleUrl)) {
+        return '';
+    }
+
+    if (!is_string($options->prismBundleUrl)) {
+        return '';
+    }
+
+    $url = trim($options->prismBundleUrl);
+    if ($url === '' || preg_match('/[\x00-\x1F\x7F]/', $url)) {
+        return '';
+    }
+
+    $parts = parse_url($url);
+    if ($parts === false) {
+        return '';
+    }
+
+    if (isset($parts['scheme']) && !in_array(strtolower($parts['scheme']), ['http', 'https'], true)) {
+        return '';
+    }
+
+    return $url;
 }
 
 function transit_get_category_color($mid)
@@ -127,16 +180,17 @@ function transit_get_word_count($content)
 }
 
 /**
- * Whether the current content should load and render LaTeX.
+ * Whether a post-level feature switch is enabled.
  *
- * The theme field is available on posts only. Independent pages keep their
- * article-like layout, but do not load KaTeX, even if an older isLatex field
- * value is still stored for that page.
+ * Feature switches are available on posts only. Independent pages keep their
+ * article-like layout but do not load optional content scripts, even if an
+ * older field value is still stored for that page.
  *
  * @param object $content Typecho content item.
+ * @param string $fieldName Theme field name.
  * @return bool
  */
-function transit_should_render_latex($content)
+function transit_is_post_field_enabled($content, $fieldName)
 {
     if (!is_object($content) || !method_exists($content, 'is') || !$content->is('post')) {
         return false;
@@ -149,8 +203,30 @@ function transit_should_render_latex($content)
     }
 
     return is_object($fields)
-        && isset($fields->isLatex)
-        && (string) $fields->isLatex === '1';
+        && isset($fields->{$fieldName})
+        && (string) $fields->{$fieldName} === '1';
+}
+
+/**
+ * Whether the current post should load and render LaTeX.
+ *
+ * @param object $content Typecho content item.
+ * @return bool
+ */
+function transit_should_render_latex($content)
+{
+    return transit_is_post_field_enabled($content, 'isLatex');
+}
+
+/**
+ * Whether the current post should load and run Prism code highlighting.
+ *
+ * @param object $content Typecho content item.
+ * @return bool
+ */
+function transit_should_render_code_highlight($content)
+{
+    return transit_is_post_field_enabled($content, 'isCodeHighlight');
 }
 
 /**
