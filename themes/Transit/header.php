@@ -4,6 +4,7 @@ $searchKeyword = \Typecho\Request::getInstance()->get('s', '');
 if (!is_string($searchKeyword)) {
     $searchKeyword = '';
 }
+$transitRenderLatex = transit_should_render_latex($this);
 ?>
 <!DOCTYPE html>
 <html lang="zh-CN">
@@ -26,6 +27,12 @@ if (!is_string($searchKeyword)) {
           href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@100..900&display=swap"
           media="print" onload="this.media='all'">
     <link rel="stylesheet" href="<?php $this->options->themeUrl('style.css'); ?>">
+    <?php if ($transitRenderLatex): ?>
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
+        <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script>
+        <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous"></script>
+        <script defer src="<?php $this->options->themeUrl('js/latex.js'); ?>"></script>
+    <?php endif; ?>
     <?php $this->header(); ?>
 </head>
 <body>

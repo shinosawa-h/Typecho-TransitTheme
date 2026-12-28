@@ -14,6 +14,36 @@ function themeConfig($form)
     $form->addInput($logoUrl);
 }
 
+function themeFields($layout)
+{
+    $isLatex = new \Typecho\Widget\Helper\Form\Element\Radio(
+        'isLatex',
+        [
+            1 => _t('启用'),
+            0 => _t('关闭'),
+        ],
+        0,
+        _t('LaTeX 渲染'),
+        _t('仅对文章生效。使用 KaTeX 渲染正文中的 $...$ 与 $$...$$ 公式；默认关闭，按需启用。')
+    );
+
+    $layout->addItem($isLatex);
+}
+
+/**
+ * Keep the post-only LaTeX switch out of the page editor.
+ *
+ * Page editing calls themeFields() and then themePageFields().
+ */
+function themePageFields($layout)
+{
+    foreach ($layout->getItems() as $item) {
+        if ($item instanceof \Typecho\Widget\Helper\Form\Element && $item->name === 'isLatex') {
+            $layout->removeItem($item);
+        }
+    }
+}
+
 function transit_escape($value)
 {
     return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
@@ -94,6 +124,33 @@ function transit_get_word_count($content)
 
     $count = (int) $fields->word_count;
     return $count >= 0 ? $count : null;
+}
+
+/**
+ * Whether the current content should load and render LaTeX.
+ *
+ * The theme field is available on posts only. Independent pages keep their
+ * article-like layout, but do not load KaTeX, even if an older isLatex field
+ * value is still stored for that page.
+ *
+ * @param object $content Typecho content item.
+ * @return bool
+ */
+function transit_should_render_latex($content)
+{
+    if (!is_object($content) || !method_exists($content, 'is') || !$content->is('post')) {
+        return false;
+    }
+
+    try {
+        $fields = $content->fields;
+    } catch (Throwable $e) {
+        return false;
+    }
+
+    return is_object($fields)
+        && isset($fields->isLatex)
+        && (string) $fields->isLatex === '1';
 }
 
 /**
