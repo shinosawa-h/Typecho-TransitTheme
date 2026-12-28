@@ -38,7 +38,7 @@ $this->need('header.php');
                         <?php if ($wordCount !== null): ?>
                             <div>
                                 <dt><?php _e('字数'); ?></dt>
-                                <dd><?php echo number_format($wordCount); ?> <?php _e('字'); ?></dd>
+                                <dd><?php echo number_format($wordCount); ?></dd>
                             </div>
                         <?php endif; ?>
                         <div>

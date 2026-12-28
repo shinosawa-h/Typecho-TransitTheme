@@ -21,24 +21,7 @@ $transitContent = transit_prepare_content_with_toc(ob_get_clean());
 
         <div class="post-layout">
             <aside class="post-aside" aria-label="<?php _e('文章信息与目录'); ?>">
-                <dl class="post-facts">
-                    <div>
-                        <dt><?php _e('作者'); ?></dt>
-                        <dd><a href="<?php $this->author->permalink(); ?>" rel="author"><?php $this->author(); ?></a></dd>
-                    </div>
-                    <div>
-                        <dt><?php _e('时间'); ?></dt>
-                        <dd><time datetime="<?php $this->date('c'); ?>"><?php $this->date(); ?></time></dd>
-                    </div>
-                    <div>
-                        <dt><?php _e('评论'); ?></dt>
-                        <dd>
-                            <a href="<?php $this->permalink(); ?>#comments">
-                                <?php $this->commentsNum(_t('暂无评论'), _t('1 条评论'), _t('%d 条评论')); ?>
-                            </a>
-                        </dd>
-                    </div>
-                </dl>
+                <?php $this->need('post-facts.php'); ?>
 
                 <?php if ($transitContent['toc'] !== ''): ?>
                     <nav class="post-toc" aria-label="<?php _e('目录'); ?>">

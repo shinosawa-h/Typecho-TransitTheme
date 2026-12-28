@@ -168,4 +168,4 @@ if (!is_string($searchKeyword)) {
     </div>
 </header>
 
-<div class="container layout<?php if ($this->is('page') && !empty($this->options->sidebarBlock)): ?> has-sidebar<?php endif; ?>">
+<div class="container layout">
