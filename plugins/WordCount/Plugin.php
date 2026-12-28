@@ -17,6 +17,7 @@ use Typecho\Plugin as TypechoPlugin;
 use Typecho\Plugin\PluginInterface;
 use Typecho\Widget\Helper\Form;
 use Typecho\Widget\Helper\Form\Element\Submit;
+use Typecho\Widget\Helper\Form\Element\Text;
 use Typecho\Widget\Helper\Layout;
 use Utils\Markdown;
 use Widget\Notice;
@@ -34,12 +35,14 @@ class Plugin implements PluginInterface
     private const MARKDOWN_MARKER = '<!--markdown-->';
 
     /**
-     * 注册发布、标记状态后的字数更新钩子。
+     * 注册发布、标记状态后的字数更新钩子，以及文章编辑页只读字段的展示和保存保护。
      */
     public static function activate()
     {
         TypechoPlugin::factory('Widget\Contents\Post\Edit')->finishPublish = __CLASS__ . '::refreshAfterPublish';
         TypechoPlugin::factory('Widget\Contents\Post\Edit')->finishMark = __CLASS__ . '::refreshAfterMark';
+        TypechoPlugin::factory('Widget\Contents\Post\Edit')->getDefaultFieldItems = __CLASS__ . '::addReadOnlyField';
+        TypechoPlugin::factory('Widget\Contents\Post\Edit')->write = __CLASS__ . '::enforceReadOnlyField';
 
         // Typecho's plugin settings page expects a plugin option row even when
         // the plugin has no conventional configuration fields.
@@ -193,6 +196,122 @@ class Plugin implements PluginInterface
         } catch (Throwable $e) {
             error_log('WordCount: ' . $e->getMessage());
         }
+    }
+
+    /**
+     * 在文章编辑页把 word_count 显示为只读字段。
+     *
+     * Typecho 会把所有没有主题定义的字段渲染成可编辑的自定义字段行。这里把
+     * word_count 注册成默认字段，由核心按字段名取出当前值；同时去掉显示输入的
+     * fields[...] 名称，改由隐藏的原始字段数组提交，保留整数类型且避免可编辑
+     * 的字段名、类型和删除控件。
+     */
+    public static function addReadOnlyField(Layout $layout): void
+    {
+        try {
+            $edit = \Widget\Contents\Post\Edit::alloc();
+            $fields = $edit->fields;
+        } catch (Throwable $e) {
+            return;
+        }
+
+        if (!is_object($fields) || !isset($fields->word_count) || !is_numeric($fields->word_count)) {
+            return;
+        }
+
+        $count = (int) $fields->word_count;
+        $field = new Text(
+            self::FIELD_NAME,
+            null,
+            null,
+            _t('字数'),
+            _t('字段 word_count 由 WordCount 插件根据正文自动统计，不能手动修改。')
+        );
+        $field->value($count);
+        $field->input->setAttribute('readonly', 'readonly');
+        $field->input->setAttribute('aria-readonly', 'true');
+
+        // Keep the visible input from being renamed to fields[word_count] so
+        // the hidden raw field arrays below stay the single submitted value.
+        $field->inputs = [];
+        $field->container->addItem(new Layout('input', [
+            'type' => 'hidden',
+            'name' => 'fieldNames[]',
+            'value' => self::FIELD_NAME,
+        ]));
+        $field->container->addItem(new Layout('input', [
+            'type' => 'hidden',
+            'name' => 'fieldTypes[]',
+            'value' => 'int',
+        ]));
+        $field->container->addItem(new Layout('input', [
+            'type' => 'hidden',
+            'name' => 'fieldValues[]',
+            'value' => (string) $count,
+        ]));
+
+        $layout->addItem($field);
+    }
+
+    /**
+     * 保存前用当前字段值覆盖 word_count，并移除同名的可伪装提交。
+     *
+     * 只读输入的 HTML 属性只约束正常界面操作，因此这里在 Typecho 读取
+     * fields 请求参数前重建原始字段数组。仅当当前文章已有数字型 word_count
+     * 时启用，保持其他自定义字段的类型和顺序。
+     */
+    public static function enforceReadOnlyField(array $contents, $edit): array
+    {
+        if (!is_object($edit) || !isset($edit->request)) {
+            return $contents;
+        }
+
+        try {
+            $currentFields = $edit->fields;
+            if (!is_object($currentFields) || !isset($currentFields->word_count)
+                || !is_numeric($currentFields->word_count)) {
+                return $contents;
+            }
+
+            $count = max(0, (int) $currentFields->word_count);
+            $request = $edit->request;
+
+            $customFields = $request->getArray('fields');
+            if (is_array($customFields) && array_key_exists(self::FIELD_NAME, $customFields)) {
+                unset($customFields[self::FIELD_NAME]);
+                $request->setParam('fields', $customFields);
+            }
+
+            $names = $request->getArray('fieldNames');
+            $types = $request->getArray('fieldTypes');
+            $values = $request->getArray('fieldValues');
+            $fieldNames = [];
+            $fieldTypes = [];
+            $fieldValues = [];
+
+            foreach ($names as $index => $name) {
+                if (!is_scalar($name) || trim((string) $name) === self::FIELD_NAME) {
+                    continue;
+                }
+
+                $fieldNames[] = (string) $name;
+                $fieldTypes[] = isset($types[$index]) && is_scalar($types[$index])
+                    ? (string) $types[$index] : 'str';
+                $fieldValues[] = isset($values[$index]) && is_scalar($values[$index])
+                    ? (string) $values[$index] : '';
+            }
+
+            $fieldNames[] = self::FIELD_NAME;
+            $fieldTypes[] = 'int';
+            $fieldValues[] = (string) $count;
+            $request->setParam('fieldNames', $fieldNames);
+            $request->setParam('fieldTypes', $fieldTypes);
+            $request->setParam('fieldValues', $fieldValues);
+        } catch (Throwable $e) {
+            error_log('WordCount: ' . $e->getMessage());
+        }
+
+        return $contents;
     }
 
     /**
