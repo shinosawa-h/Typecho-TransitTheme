@@ -54,7 +54,7 @@ $transitPrismBundleUrl = $transitRenderCodeHighlight
     <?php endif; ?>
     <?php $this->header(); ?>
 </head>
-<body>
+<body id="top">
 <a class="skip-link" href="#main">跳到正文</a>
 
 <header class="site-header">

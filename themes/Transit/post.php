@@ -33,6 +33,11 @@ $transitContent = transit_prepare_content_with_toc(ob_get_clean());
                         </details>
                     </nav>
                 <?php endif; ?>
+
+                <a class="post-back-to-top" href="#top">
+                    <span aria-hidden="true">↑</span>
+                    <span><?php _e('回顶部'); ?></span>
+                </a>
             </aside>
 
             <div class="post-main">

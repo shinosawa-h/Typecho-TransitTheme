@@ -899,6 +899,32 @@ html:not(.js) .mige-group {
     margin-top: 0;
 }
 
+.post-back-to-top {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: 3rem;
+    margin-top: var(--space-6);
+    padding: 0 var(--space-3);
+    color: var(--color-ink);
+    font-size: 0.875rem;
+    font-weight: var(--weight-ui);
+    line-height: 1.5rem;
+    text-decoration: none;
+    background: var(--color-paper-raised);
+    border: 1px solid var(--color-control-border);
+}
+
+.post-back-to-top:hover {
+    color: var(--color-accent);
+    border-color: var(--color-accent);
+}
+
+.post-back-to-top:focus-visible {
+    outline-offset: -6px;
+}
+
 .post-toc-title {
     display: flex;
     align-items: center;
